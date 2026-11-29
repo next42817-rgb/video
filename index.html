@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceSub AI | Video Subtitle & Voiceover</title>
+<style>
+:root{--bg:#080b14;--panel:#111827;--line:#263248;--purple:#8b5cf6;--cyan:#67e8f9;--muted:#aab6ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b1740 0,#080b14 48%);color:#f7f8ff;font:15px system-ui,Segoe UI,Arial}
+main{max-width:900px;margin:45px auto;padding:20px}.brand{font-weight:800;letter-spacing:1px;color:#fff}.brand span{color:var(--cyan)}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:28px 0 12px}.sub{color:var(--muted);line-height:1.7;max-width:680px}
+.panel{margin-top:28px;background:#111827eF;border:1px solid var(--line);border-radius:22px;padding:25px;box-shadow:0 20px 70px #0007}
+.drop{border:1.5px dashed #64748b;border-radius:16px;padding:30px 15px;text-align:center;background:#0b1220;cursor:pointer}
+.drop strong{display:block;font-size:18px;margin-bottom:7px}.muted{color:var(--muted);font-size:13px}
+input[type=file]{display:none}button,.download{border:0;border-radius:12px;padding:13px 20px;background:linear-gradient(100deg,#6d5dfc,#9b5cf6);color:white;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.55;cursor:wait}.settings{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.pill{background:#0b1220;border:1px solid var(--line);padding:10px 13px;border-radius:12px;color:#dce5f5}
+.status{margin-top:18px;color:var(--cyan);min-height:22px}.bar{height:7px;background:#263248;border-radius:20px;overflow:hidden;margin-top:10px;display:none}.bar i{display:block;width:30%;height:100%;background:var(--cyan);animation:move 1.4s infinite ease-in-out}
+@keyframes move{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
+.result{display:none;margin-top:20px;padding:18px;border:1px solid #35516a;border-radius:14px;background:#0b1722}.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.transcript{white-space:pre-wrap;max-height:180px;overflow:auto;color:#d5deec;font-size:13px;line-height:1.6}
+.note{font-size:12px;color:#98a7bc;line-height:1.6;margin-top:20px}
+</style>
+</head>
+<body><main>
+<div class="brand">VOICE<span>SUB</span> AI</div>
+<h1>New voice. Same words.</h1>
+<p class="sub">Upload a video to create subtitles from its spoken audio and replace the original speech with a natural female-sounding AI voice. The transcript is reused as-is: no translation or rewriting.</p>
+<section class="panel">
+<form id="form">
+<label class="drop" for="video"><strong>Choose your video</strong><span class="muted" id="filename">MP4, MOV, MKV, WEBM or M4V · max 500 MB</span></label>
+<input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.m4v" required>
+<div class="settings">
+<div class="pill">Voice: <b>Natural female-sounding · Shimmer</b></div>
+<div class="pill">Transcript: <b>Original language</b></div>
+<div class="pill">Subtitles: <b>SRT + MP4 track</b></div>
+</div>
+<button id="submit" type="submit">Generate subtitles & voiceover</button>
+</form>
+<div class="status" id="status" role="status"></div><div class="bar" id="bar"><i></i></div>
+<div class="result" id="result">
+<strong>Your video is ready</strong>
+<p class="muted" id="details"></p>
+<div class="links"><a class="download" id="videoLink">Download final MP4</a><a class="download" id="srtLink">Download subtitles SRT</a></div>
+<h3>Recognized transcript</h3><div class="transcript" id="transcript"></div>
+</div>
+<p class="note">Online processing uses OpenAI speech services. Your video is uploaded to the server you run this app on and sent to the AI provider for transcription/voice generation. API usage is billed by the provider. Review the transcript before publishing: automatic speech recognition can make mistakes. Use this only with videos and voices you have permission to edit.</p>
+</section></main>
+<script>
+const input=document.getElementById('video'), form=document.getElementById('form');
+input.addEventListener('change',()=>document.getElementById('filename').textContent=input.files[0]?.name||'MP4, MOV, MKV, WEBM or M4V · max 500 MB');
+form.addEventListener('submit',async e=>{
+ e.preventDefault(); if(!input.files.length)return;
+ const btn=document.getElementById('submit'),status=document.getElementById('status'),bar=document.getElementById('bar'),result=document.getElementById('result');
+ btn.disabled=true;bar.style.display='block';result.style.display='none';status.textContent='Uploading video and transcribing speech…';
+ const data=new FormData();data.append('video',input.files[0]);
+ try{
+  const response=await fetch('/process',{method:'POST',body:data});
+  const payload=await response.json();if(!response.ok)throw new Error(payload.detail||'Processing failed');
+  status.textContent='Completed successfully.';bar.style.display='none';result.style.display='block';
+  document.getElementById('details').textContent=`Detected language: ${payload.language} · Speech segments: ${payload.segment_count}`;
+  document.getElementById('videoLink').href=payload.video_url;document.getElementById('srtLink').href=payload.srt_url;
+  document.getElementById('transcript').textContent=payload.transcript;
+ }catch(err){status.textContent='Error: '+err.message;bar.style.display='none';}
+ finally{btn.disabled=false;}
+});
+</script></body></html>
